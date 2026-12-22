@@ -1,6 +1,6 @@
 {
-  "name": "Employee Portal (Demo)",
-  "short_name": "Employee Portal",
+  "name": "ECX Employee Self Service",
+  "short_name": "ECX Self Service",
   "description": "Demo employee self-service portal: attendance, leave requests, HR letters and IT tickets. Dummy data, testing only.",
   "lang": "en",
   "dir": "ltr",

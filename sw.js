@@ -1,15 +1,18 @@
 /* Service worker for the Employee Portal demo
    (Etisalat-CX-Solutions-Employee-Portal-Demo.html/).
-   No version constant to bump by hand any more. Every same-origin file is
+   Nothing to bump by hand when a page changes. Every same-origin file is
    network-first: online, the visitor gets the current file from the server and
    the cache is refreshed with it; offline, the cache answers. A new sw.js takes
    over immediately instead of waiting for every tab to close.
+
+   The cache name only changes when a precached file (an icon, the manifest)
+   is replaced, so a phone drops the old copies instead of keeping them.
 
    This file sits inside the portal's own folder and registers with a relative
    path, so its scope stays inside the folder and the portfolio's worker at the
    repository root is left alone. */
 
-var CACHE = 'portal-app';
+var CACHE = 'portal-app-v2';
 var FONT_CACHE = 'portal-fonts';
 
 var ROOT = new URL('./', self.location).href;
