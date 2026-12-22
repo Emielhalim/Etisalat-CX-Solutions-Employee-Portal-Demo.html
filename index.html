@@ -148,6 +148,19 @@ input,select,textarea{border-radius:16px}
 #splash .dm{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));left:0;right:0;margin:0;text-align:center;color:rgba(255,255,255,.88);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
+<!-- Home-screen app (PWA). Relative paths keep the manifest and the service
+     worker inside this folder, so the portfolio's worker at the site root is
+     untouched. -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e00800" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0605" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="application-name" content="Employee Portal">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Employee Portal">
 </head>
 <body>
 <div id="splash"><div class="lk"><img id="s1" alt=""><img id="s2" alt="Etisalat"><img id="s3" alt="CX Solutions"></div><p class="dm">Demo version — for testing only</p></div>
@@ -438,6 +451,21 @@ function demoInfo(){document.getElementById('modal').innerHTML='<div class="shee
 function closeM(){document.getElementById('modal').classList.remove('show')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
 draw();
+</script>
+<script>
+/* Home-screen app: keeps the installed copy current without a reinstall.
+   The worker lives in this folder and is registered with a relative path, so
+   its scope never reaches the rest of the site. Opening the file straight from
+   disk (file://) simply skips this. */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+  window.addEventListener('load', function () {
+    try {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    } catch (e) { /* ignore: no service worker support here */ }
+  });
+})();
 </script>
 </body>
 </html>
