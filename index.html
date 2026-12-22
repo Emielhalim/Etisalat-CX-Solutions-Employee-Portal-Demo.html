@@ -492,16 +492,29 @@ const FX_URL='https://open.er-api.com/v6/latest/AED',FX_KEY='ecx-fx-aed-egp',FX_
    so a difference between two sources can never be read as movement. With
    neither, no arrow is drawn at all: a missing figure beats a wrong one. */
 const FX_HIST=d=>'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@'+d+'/v1/currencies/aed.json',FX_AGREE=.05,FX_KEEP=10;
-let FX=FX_SEED,FXAT=null,FXSTATE='seed',CAN=false,FXDB=null;
+let FX=FX_SEED,FXAT=null,FXNEXT=null,FXSTATE='seed',CAN=false,FXDB=null;
 let FXDAY=null,FXHIST={},FXCHG=null;
 const fxNum=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});
 const fxWhen=()=>{if(!FXAT)return '';return new Date(FXAT).toLocaleString(L,{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})};
+const fxTime=ms=>new Date(ms).toLocaleTimeString(L,{hour:'numeric',minute:'2-digit'});
+const fxSameDay=(a,b)=>{const x=new Date(a),y=new Date(b);return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth()&&x.getDate()===y.getDate()};
+/* The feed publishes once a day, so the figure is only today's once the day's
+   publication is out. Until then the card calls it the last published rate and
+   gives its publication date, so a figure from yesterday never reads as today's. */
+const fxPubTxt=()=>{if(!FXAT)return 'reference figure, never published';
+  if(FXSTATE==='manual')return 'set by an admin '+fxWhen();
+  return fxSameDay(FXAT,Date.now())?'published today, '+fxTime(FXAT):'last published '+fxWhen()};
+const fxNextTitle=()=>FXNEXT?'Next update':'Updated daily';
+const fxNextTxt=()=>{if(!FXNEXT)return 'The feed publishes once a day; the next update time is not known here.';
+  const s=new Date(FXNEXT).toLocaleString(L,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}),m=Math.round((FXNEXT-Date.now())/60000);
+  if(m>0)return 'Due '+s+', in '+(m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+'m')+'.';
+  return 'Was due '+s+', so a new figure should be out. Refresh to check.'};
 const fxChip=()=>FXSTATE==='live'?'<span class="chip c-ok">Live</span>':FXSTATE==='manual'?'<span class="chip c-warn">Manual</span>':FXSTATE==='seed'?'<span class="chip c-warn">Reference</span>':'<span class="chip c-info">Saved</span>';
 const fxCredit='rates by <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">ExchangeRate-API</a>';
-const fxStamp=()=>`<p class="note">1 AED = ${fxNum(FX)} EGP${FXAT?' · '+fxWhen():' · reference rate'}${FXCHG?' · '+fxDelta():''} · ${fxCredit}</p>`;
+const fxStamp=()=>`<p class="note">1 AED = ${fxNum(FX)} EGP · ${fxPubTxt()}${FXCHG?' · '+fxDelta():''} · ${fxCredit}</p>`;
 const aed=n=>'AED '+Math.round(n/FX).toLocaleString('en-US');
-function fxRead(){try{const c=JSON.parse(localStorage.getItem(FX_KEY)||'null');if(c&&c.rate>0){FX=c.rate;FXAT=c.at||null;FXDAY=c.day||null;FXSTATE='cached'}if(c&&c.days&&typeof c.days==='object')FXHIST=c.days}catch(e){}}
-function fxWrite(){try{localStorage.setItem(FX_KEY,JSON.stringify({rate:FX,at:FXAT,day:FXDAY,days:FXHIST}))}catch(e){}}
+function fxRead(){try{const c=JSON.parse(localStorage.getItem(FX_KEY)||'null');if(c&&c.rate>0){FX=c.rate;FXAT=c.at||null;FXNEXT=c.next||null;FXDAY=c.day||null;FXSTATE='cached'}if(c&&c.days&&typeof c.days==='object')FXHIST=c.days}catch(e){}}
+function fxWrite(){try{localStorage.setItem(FX_KEY,JSON.stringify({rate:FX,at:FXAT,next:FXNEXT,day:FXDAY,days:FXHIST}))}catch(e){}}
 const fxDayOf=ms=>new Date(ms).toISOString().slice(0,10);
 const fxDayBefore=d=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-1);return t.toISOString().slice(0,10)};
 const fxDayLbl=d=>new Date(d+'T00:00:00Z').toLocaleDateString(L,{day:'numeric',month:'short',timeZone:'UTC'});
@@ -511,8 +524,8 @@ const fxDelta=()=>{if(!FXCHG)return '';
   const v=FXCHG.d,flat=Math.abs(v)<.00005,up=v>0;
   const col=flat?'var(--mute)':up?'var(--ok)':'var(--bad)';
   const amt=flat?'no change':(up?'\u25B2':'\u25BC')+' '+fxPiastres(v)+' piastres';
-  return '<span style="white-space:nowrap"><span style="color:'+col+'">'+amt+'</span> <span style="color:var(--mute)">vs '+fxDayLbl(FXCHG.date)+'</span></span>'};
-const fxChangeNote=()=>!FXCHG?'':FXCHG.src==='own'?' The previous day is the figure this device saved from the same feed.':' The previous day is read from a free daily history feed.';
+  return '<span style="white-space:nowrap"><span style="color:'+col+'">'+amt+'</span> <span style="color:var(--mute)">vs the '+fxDayLbl(FXCHG.date)+' publication</span></span>'};
+const fxChangeNote=()=>!FXCHG?'':FXCHG.src==='own'?' The change compares the last two daily publications, both from the same feed.':' The change compares the last two daily publications; the earlier one is from a free daily history feed.';
 async function fxChange(){
   if(!FXDAY||FXSTATE==='manual'){FXCHG=null;return fxPaint()}
   const prev=fxDayBefore(FXDAY);
@@ -531,6 +544,8 @@ async function fxChange(){
 }
 function fxPaint(){if(S.role==='emp'&&S.tab==='pay'&&!(document.activeElement&&document.activeElement.id==='fx'))draw()}
 function setFx(v){const n=parseFloat(v);if(!(n>0))return;FX=n;FXAT=Date.now();FXSTATE='manual';FXCHG=null;if(FXDB)FXDB.set({rate:n,at:Date.now()}).catch(()=>toast('Only admins can change the rate'));fxWrite();draw()}
+let FXTIMER=null;
+function fxPlan(){if(FXTIMER)clearTimeout(FXTIMER);FXTIMER=null;if(!FXNEXT)return;const ms=FXNEXT+90000-Date.now();if(ms>0&&ms<12*3600*1000)FXTIMER=setTimeout(()=>fxRefresh(false),ms)}
 async function fxRefresh(loud){
   try{
     const r=await fetch(FX_URL,{cache:'no-store'});
@@ -538,7 +553,8 @@ async function fxRefresh(loud){
     const j=await r.json(),v=j&&j.rates&&parseFloat(j.rates.EGP);
     if(!(v>0))throw new Error('no EGP rate');
     FX=v;FXAT=j.time_last_update_unix?j.time_last_update_unix*1000:Date.now();FXSTATE='live';
-    FXDAY=fxDayOf(FXAT);FXHIST[FXDAY]=v;fxKeep();fxWrite();fxPaint();fxChange();
+    FXNEXT=j.time_next_update_unix?j.time_next_update_unix*1000:null;
+    FXDAY=fxDayOf(FXAT);FXHIST[FXDAY]=v;fxKeep();fxWrite();fxPaint();fxChange();fxPlan();
     if(loud)toast('1 AED = '+fxNum(FX)+' EGP');
     return true;
   }catch(e){
@@ -548,7 +564,7 @@ async function fxRefresh(loud){
     return false;
   }
 }
-fxRead();fxRefresh(false);setInterval(()=>fxRefresh(false),6*60*60*1000);
+fxRead();fxPlan();fxRefresh(false);setInterval(()=>fxRefresh(false),6*60*60*1000);
 (async()=>{try{if(typeof claude==='undefined')return;const u=await claude.use('user');CAN=!!(u&&await u.canEdit());const db=await claude.use('db');if(db){FXDB=db.doc('settings/fx');FXDB.onSnapshot(s=>{const d=s.exists?s.data():null;if(d&&d.rate>0){FX=d.rate;FXAT=d.at||FXAT;FXSTATE='manual';FXCHG=null;fxPaint()}},()=>{})}else CAN=false;draw()}catch(e){}})();
 setInterval(()=>{sim();if(S.role==='emp'&&S.tab==='pay'&&document.activeElement.id!=='fx'){softView(pay)}},4000);
 S.itTickets=[{n:'Omar Khaled',t:'Hardware',p:'Urgent',d:'Headset has no sound',status:'open'},{n:'Sara Hassan',t:'Access / Account',p:'Normal',d:'CRM password reset needed',status:'open'},{n:'Hana Samir',t:'Network',p:'Normal',d:'VPN disconnects every hour',status:'progress'}];
@@ -568,7 +584,7 @@ function itAssets(){return `<h2>Assigned equipment</h2><div class="list">${ASSET
 function absPct(){const r=month();return r.length?r.filter(x=>x.s==='absent').length/r.length*100:0}
 const fxHintBase=()=>FXSTATE==='live'?'Read from the rate feed on this visit. Kept on the device so the figures still work offline.':FXSTATE==='manual'?'Set by hand. Refresh goes back to the live rate.':FXSTATE==='stale'?'The rate feed could not be reached, so the last saved figure is showing.':'The rate feed could not be reached and nothing is saved yet, so a reference figure is showing.';
 const fxHint=()=>fxHintBase()+fxChangeNote();
-const fxBox=()=>`<div class="list"><div class="item"><div class="t">Exchange rate ${fxChip()}<small>1 AED = ${fxNum(FX)} EGP${FXCHG?' · '+fxDelta():''} · ${FXSTATE==='live'?'live, updated':FXSTATE==='manual'?'set by an admin':'saved'} ${fxWhen()||'(reference figure)'} · ${fxCredit}</small></div>${CAN?'<input id="fx" type="number" step="0.01" value="'+FX+'" onchange="setFx(this.value)" style="width:92px">':'<b>'+fxNum(FX)+'</b>'}</div><div class="item"><div class="t">Updated daily<small>${fxHint()}</small></div><button class="chip c-info" style="border:0;cursor:pointer" onclick="fxRefresh(true)">Refresh</button></div></div>`;
+const fxBox=()=>`<div class="list"><div class="item"><div class="t">Exchange rate ${fxChip()}<small>1 AED = ${fxNum(FX)} EGP${FXCHG?' · '+fxDelta():''} · ${fxPubTxt()} · ${fxCredit}</small></div>${CAN?'<input id="fx" type="number" step="0.01" value="'+FX+'" onchange="setFx(this.value)" style="width:92px">':'<b>'+fxNum(FX)+'</b>'}</div><div class="item"><div class="t">${fxNextTitle()}<small>${fxNextTxt()} ${fxHint()}</small></div><button class="chip c-info" style="border:0;cursor:pointer" onclick="fxRefresh(true)">Refresh</button></div></div>`;
 const mr=(n,sub,val,p)=>`<div class="item"><div class="t">${n}<small>${sub}</small><div class="bar"><i style="width:${clamp(p,0,100)}%"></i></div></div><b>${val}</b></div>`;
 const rr=(a,b,st)=>`<div class="item lead"><div class="t">${st?'<b>'+a+'</b>':a}</div><i class="ld"></i>${st?'<b>'+b+'</b>':b}</div>`;
 const n0=n=>Math.round(n).toLocaleString('en-US');
