@@ -12,7 +12,7 @@
    path, so its scope stays inside the folder and the portfolio's worker at the
    repository root is left alone. */
 
-var CACHE = 'portal-app-v2';
+var CACHE = 'portal-app-v3';
 var FONT_CACHE = 'portal-fonts';
 
 var ROOT = new URL('./', self.location).href;
